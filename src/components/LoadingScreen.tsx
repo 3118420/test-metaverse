@@ -7,11 +7,10 @@ interface LoadingScreenProps {
 // 🕶️ Video Intro and VR Loading Screen Component
 export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
   const [progress, setProgress] = useState(0);
-  // Phases: 'video-intro' -> 'worn-view'
   const [phase, setPhase] = useState<'video-intro' | 'worn-view'>('video-intro');
 
-  // URL for reference, not directly used in this component's JSX structure
   const VR_INTRO_VIDEO_URL = 'https://ik.imagekit.io/s2s89dfe5/Apple%20Vision%20Pro%20Reveal%20(4K)%20-%20Apple%20Spectrum%20(1080p,%20h264).mp4?updatedAt=1762596519170';
+  const TRANSITION_TIME_SECONDS = 38; // The point at which the screen should go black (0:38)
 
   const handleComplete = useCallback(() => {
     // A small delay after progress hits 100% before transitioning to the main app
@@ -20,30 +19,18 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
 
   useEffect(() => {
     let progressInterval: NodeJS.Timeout | null = null;
-    let videoTimeout: NodeJS.Timeout | null = null;
-
-    // Phase 0: Video Intro
-    if (phase === 'video-intro') {
-        
-        // Simulates the video playing for 38 seconds (38 * 1000 ms)
-        // At 38s, the video should end and transition to the loading screen
-        videoTimeout = setTimeout(() => {
-            setPhase('worn-view');
-        }, 38000); 
-
-    } 
     
     // Phase 1: Worn View (Loading begins)
-    else if (phase === 'worn-view') {
-        // Start the progress bar animation immediately upon entering 'worn-view'
+    if (phase === 'worn-view') {
+        // Ensure progress starts at 0 and increments correctly upon entering 'worn-view'
+        setProgress(0);
         progressInterval = setInterval(() => {
           setProgress(prev => {
             if (prev >= 100) {
               clearInterval(progressInterval!);
-              handleComplete(); // Call handleComplete when progress is done
+              handleComplete(); 
               return 100;
             }
-            // Ensure the progress bar starts and increments correctly
             return Math.min(100, prev + 0.8);
           });
         }, 25);
@@ -52,12 +39,20 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
     // Cleanup function
     return () => {
       if (progressInterval) clearInterval(progressInterval);
-      if (videoTimeout) clearTimeout(videoTimeout);
     };
   }, [phase, handleComplete]);
 
+  // Handler to manually check video progress and initiate the transition
+  const handleVideoTimeUpdate = (e: React.SyntheticEvent<HTMLVideoElement, Event>) => {
+    const videoElement = e.currentTarget;
+    if (videoElement.currentTime >= TRANSITION_TIME_SECONDS && phase === 'video-intro') {
+      videoElement.pause();
+      setPhase('worn-view');
+    }
+  };
+
   const contentVisible = phase === 'worn-view';
-  const progressText = `LOADING ASSETS... ${Math.min(100, progress.toFixed(0))}%`;
+  const progressText = `INITIALIZING SYSTEMS... ${Math.min(100, progress.toFixed(0))}%`;
   const mainLoadingText = progress < 100 ? progressText : 'LOADING COMPLETE. ENTERING VR...';
 
   return (
@@ -65,22 +60,22 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
       <div className={`fixed inset-0 z-50 bg-black overflow-hidden flex items-center justify-center`}>
 
         {/* --- VIDEO INTRO ELEMENT (Phase: 'video-intro') --- */}
-        {/* NOTE: You must integrate a video player here (e.g., using <video> or a library) 
-           and set its source to: ${VR_INTRO_VIDEO_URL} */}
         <div 
           className={`absolute inset-0 bg-black 
                       transition-opacity duration-500 ease-in 
                       ${phase === 'video-intro' ? 'opacity-100 z-30' : 'opacity-0 z-0'}`}
         >
-          {/* PLACE YOUR VIDEO PLAYER HERE 
-            It should be configured to play the video and then hide itself.
-            Example Placeholder: 
-          */}
-          <div className="absolute inset-0 flex items-center justify-center text-white text-lg">
-            {`PLAYING VIDEO: ${VR_INTRO_VIDEO_URL}`}
-            <br/>
-            (Video animation simulates 38s duration)
-          </div>
+          {/* THE VIDEO PLAYER */}
+          <video 
+            src={VR_INTRO_VIDEO_URL} 
+            autoPlay 
+            muted 
+            playsInline 
+            className="w-full h-full object-cover"
+            onTimeUpdate={handleVideoTimeUpdate}
+            // Ensure the video is paused/hidden when the phase changes
+            style={{ display: phase === 'video-intro' ? 'block' : 'none' }}
+          />
         </div>
 
         {/* --- WORN VIEW CONTENT (Phase: 'worn-view') --- */}
@@ -130,7 +125,6 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
         /* 2. Glitch Effect for Title */
         .glitch-text {
             position: relative;
-            /* This animation name is defined in your tailwind.config.js */
             animation: glitch 3s infinite linear alternate-reverse; 
         }
 
