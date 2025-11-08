@@ -4,7 +4,6 @@ export default {
   theme: {
     extend: {
       keyframes: {
-        // Keeps the old pulse-ring keyframe
         'pulse-ring': {
           '0%': { 
             boxShadow: '0 0 20px #00ffff, inset 0 0 20px #00ffff' 
@@ -13,7 +12,7 @@ export default {
             boxShadow: '0 0 35px #00ffff, inset 0 0 35px #00ffff' 
           },
         },
-        // Keyframe for content fading in when the headset is 'worn'
+        // NEW: Keyframe for content fading in when the headset is 'worn'
         'fade-in-content': { 
           '0%': { opacity: '0', transform: 'translateY(20px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
@@ -36,7 +35,7 @@ export default {
       animation: {
         'pulse-ring': 'pulse-ring 1s infinite alternate',
         'fade-in-content': 'fade-in-content 0.8s ease-out forwards',
-        'glitch': 'glitch-anim 3s infinite linear alternate-reverse' // Applied to the main title text
+        'glitch': 'glitch-anim 3s infinite linear alternate-reverse' 
       },
       boxShadow: {
         'cyan-glow': '0 0 10px #00ffff',
