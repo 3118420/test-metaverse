@@ -5,32 +5,33 @@ export default {
     extend: {
       keyframes: {
         'pulse-ring': {
-          '0%': {
-            boxShadow: '0 0 20px #00ffff, inset 0 0 20px #00ffff'
+          '0%': { 
+            boxShadow: '0 0 20px #00ffff, inset 0 0 20px #00ffff' 
           },
-          '100%': {
-            boxShadow: '0 0 35px #00ffff, inset 0 0 35px #00ffff'
+          '100%': { 
+            boxShadow: '0 0 35px #00ffff, inset 0 0 35px #00ffff' 
           },
         },
-        // Adjusted for the "hands holding headset" intro image
-        'headset-intro-zoom': {
-          '0%': {
-            transform: 'scale(1)',
+        // Animation for the image to zoom toward the viewer and fade out
+        'headset-intro-zoom': { 
+          '0%': { 
+            transform: 'scale(1)', 
             opacity: '1',
             filter: 'blur(0px)'
           },
-          '70%': { // Zoom in significantly before fading out
+          '70%': {
             transform: 'scale(2.5)',
             opacity: '1',
             filter: 'blur(2px)'
           },
-          '100%': { // Fade out as it's 'worn'
+          '100%': { 
             transform: 'scale(3)',
             opacity: '0',
             filter: 'blur(5px)'
           },
         },
-        'fade-in-content': { // New keyframe for content fading in
+        // Keyframe for content fading in when the headset is 'worn'
+        'fade-in-content': { 
           '0%': { opacity: '0', transform: 'translateY(20px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         }
@@ -38,7 +39,7 @@ export default {
       animation: {
         'pulse-ring': 'pulse-ring 1s infinite alternate',
         'headset-intro-zoom': 'headset-intro-zoom 2s ease-in-out forwards',
-        'fade-in-content': 'fade-in-content 0.8s ease-out forwards', // Apply to loading content
+        'fade-in-content': 'fade-in-content 0.8s ease-out forwards',
       },
       boxShadow: {
         'cyan-glow': '0 0 10px #00ffff',
