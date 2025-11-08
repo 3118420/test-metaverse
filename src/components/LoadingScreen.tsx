@@ -4,88 +4,90 @@ interface LoadingScreenProps {
   onComplete: () => void;
 }
 
-// 🕶️ VR Headset Immersion Loading Screen Component
+// 🕶️ 3D VR Headset Loading Screen Component
 export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
   const [progress, setProgress] = useState(0);
-  // Phases: 'intro-unworn' -> 'intro-wearing' -> 'worn-view'
-  const [phase, setPhase] = useState<'intro-unworn' | 'intro-wearing' | 'worn-view'>('intro-unworn');
-
-  const VR_HEADSET_IMAGE_URL = 'https://ik.imagekit.io/s2s89dfe5/GammaScientific-114495-Virtual-Reality-Headsets-Blogbanner1.jpg?updatedAt=1762595397133';
+  // Phases: 'initial' -> 'zooming' -> 'worn'
+  const [phase, setPhase] = useState<'initial' | 'zooming' | 'worn'>('initial');
 
   const handleComplete = useCallback(() => {
+    // A small delay after progress hits 100% before transitioning to the main app
     setTimeout(onComplete, 500); 
   }, [onComplete]);
 
   useEffect(() => {
     let progressInterval: NodeJS.Timeout | null = null;
-    let introTransitionTimeout: NodeJS.Timeout | null = null;
-    let phaseChangeTimeout: NodeJS.Timeout | null = null;
+    let zoomTimeout: NodeJS.Timeout | null = null;
 
-    // Phase 0: Initial state - short delay to show the "unworn" state
-    if (phase === 'intro-unworn') {
-      introTransitionTimeout = setTimeout(() => {
-        setPhase('intro-wearing');
-      }, 500); // Wait 0.5 seconds before starting the animation
+    // Phase 0: Initial state - short delay to trigger the zoom
+    if (phase === 'initial') {
+      zoomTimeout = setTimeout(() => {
+        setPhase('zooming');
+      }, 500);
     }
 
-    // Phase 1: Headset is animating to be "worn"
-    if (phase === 'intro-wearing') {
-      phaseChangeTimeout = setTimeout(() => {
-        setPhase('worn-view');
-        
-        // Phase 2: Once 'worn-view', start progress
+    // Phase 1: Headset Zooming in (Animation takes 1.5 seconds via CSS)
+    if (phase === 'zooming') {
+      zoomTimeout = setTimeout(() => {
+        setPhase('worn');
+        // Immediately start the loading process once 'worn'
         progressInterval = setInterval(() => {
           setProgress(prev => {
             if (prev >= 100) {
               clearInterval(progressInterval!);
-              handleComplete();
+              handleComplete(); 
               return 100;
             }
             return Math.min(100, prev + 0.8);
           });
         }, 25);
-      }, 2000); // Matches the 2s duration of the headset-intro-zoom animation
+      }, 1500); 
     }
-
+    
+    // Clear intervals/timeouts on cleanup
     return () => {
       if (progressInterval) clearInterval(progressInterval);
-      if (introTransitionTimeout) clearTimeout(introTransitionTimeout);
-      if (phaseChangeTimeout) clearTimeout(phaseChangeTimeout);
+      if (zoomTimeout) clearTimeout(zoomTimeout);
     };
   }, [phase, handleComplete]);
 
-  const contentVisible = phase === 'worn-view';
   const progressText = `INITIALIZING SYSTEMS... ${Math.min(100, progress.toFixed(0))}%`;
-  const mainLoadingText = contentVisible 
-    ? (progress < 100 ? progressText : 'LOADING COMPLETE. ENTERING VR...')
-    : 'PREPARING IMMERSION...';
+  const mainLoadingText = progress < 100 ? progressText : 'LOADING COMPLETE. ENTERING VR...';
+
+  // State flags for applying classes
+  const isWorn = phase === 'worn';
+  const isZooming = phase === 'zooming';
 
   return (
-    <div className={`fixed inset-0 z-50 bg-black overflow-hidden flex items-center justify-center`}>
+    <>
+      <div className="fixed inset-0 z-50 bg-black overflow-hidden flex items-center justify-center">
 
-      {/* 1. Background Scanlines/Noise - Visible in the final 'worn' view */}
-      <div className={`absolute inset-0 scanlines-bg 
-                       transition-opacity duration-700 
-                       ${contentVisible ? 'opacity-70' : 'opacity-0'}`}>
-        <div className="noise-pattern" />
-      </div>
-
-      {/* 2. The Headset Image Container (Visible only during intro phases) */}
-      <div 
-        className={`absolute inset-0 vr-intro-image-container 
-                    ${phase === 'intro-wearing' ? 'animate-headset-intro-zoom' : ''} 
-                    ${contentVisible ? 'opacity-0' : 'opacity-100'}
-                    transition-opacity duration-500 ease-in-out`}
-        style={{ backgroundImage: `url(${VR_HEADSET_IMAGE_URL})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
-      />
-
-      {/* 3. The Full-Screen Loading Content (Only visible in 'worn-view' phase) */}
-      <div className={`absolute inset-0 flex flex-col items-center justify-center z-20 
-                      transition-opacity duration-700 delay-500
-                      ${contentVisible ? 'opacity-100' : 'opacity-0'}`}>
+        {/* 1. Headset Visual (Visible until phase is 'worn') */}
+        <div 
+          className={`vr-headset-visual 
+                      ${isZooming ? 'zooming' : 'initial'} 
+                      ${isWorn ? 'opacity-0' : 'opacity-100'}`}>
+          <div className="headset-body">
+            <div className="headset-lense left"></div>
+            <div className="headset-lense right"></div>
+            <div className="headset-strap"></div>
+            
+            {/* Minimal content preview inside the lens */}
+            <div className={`headset-preview ${isWorn ? 'opacity-0' : 'opacity-100'}`}>
+                <div className="w-10 h-1 bg-cyan-500 rounded animate-pulse"/>
+            </div>
+          </div>
+        </div>
         
-        <div className={`text-center space-y-4 max-w-lg w-full p-4 
-                        ${contentVisible ? 'animate-fade-in-content' : 'opacity-0'}`}>
+        {/* 2. Worn View Content (Visible only when phase is 'worn') */}
+        <div className={`absolute inset-0 flex flex-col items-center justify-center z-20 
+                        transition-opacity duration-500 delay-500
+                        ${isWorn ? 'opacity-100' : 'opacity-0'}`}>
+          
+          {/* Background effects only visible when worn */}
+          <div className={`absolute inset-0 scanlines-bg opacity-70`}/>
+
+          <div className={`text-center space-y-4 max-w-lg w-full p-4 ${isWorn ? 'animate-fade-in-content' : 'opacity-0'}`}>
             
             {/* Main Title */}
             <h1 className="text-5xl md:text-7xl font-extrabold text-white tracking-widest text-shadow-cyberpunk mb-6 glitch-text" data-text="VR DIMENSION">
@@ -104,8 +106,117 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
             <p className="text-xl text-green-400 font-mono animate-pulse pt-2">
               {mainLoadingText}
             </p>
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* --- Embedded Custom CSS for non-Tailwindable styles --- */}
+      <style jsx global>{`
+        /* 1. Base Setup */
+        .scanlines-bg {
+            background-image: repeating-linear-gradient(transparent, transparent 1px, rgba(0, 255, 255, 0.05) 1px, rgba(0, 255, 255, 0.05) 2px);
+            background-size: 100% 4px;
+        }
+
+        /* 2. VR Headset Visual Container */
+        .vr-headset-visual {
+            position: absolute;
+            width: 300px; 
+            height: 150px;
+            perspective: 1000px;
+            transition: all 0.5s ease-out;
+        }
+
+        /* Headset Body and Lenses (3D styling) */
+        .headset-body {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 1.5s ease-in-out, opacity 0.5s;
+            background: #111;
+            border-radius: 15px;
+            border: 3px solid #00ffff;
+            box-shadow: 0 0 20px #00ffff, inset 0 0 10px #00ffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        /* Initial Position (Slight tilt/distance) */
+        .vr-headset-visual.initial .headset-body {
+            transform: translateZ(-300px) rotateY(15deg) scale(0.8);
+        }
+
+        /* Zooming Phase (Moving towards the viewer) */
+        .vr-headset-visual.zooming .headset-body {
+            transform: translateZ(500px) rotateY(0deg) scale(5); /* Large scale to fill the screen */
+        }
+        
+        /* The virtual lenses */
+        .headset-lense {
+            position: absolute;
+            width: 40%;
+            height: 70%;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 5px;
+            border: 2px solid #00ffff;
+            box-shadow: inset 0 0 10px #00ffff;
+            transition: all 1.5s ease-in-out;
+        }
+        .headset-lense.left {
+            left: 5%;
+        }
+        .headset-lense.right {
+            right: 5%;
+        }
+
+        /* Strap is cosmetic */
+        .headset-strap {
+            position: absolute;
+            width: 100%;
+            height: 20px;
+            top: -10px;
+            background: #333;
+            border-radius: 5px;
+            opacity: 0.8;
+        }
+
+        /* Content Preview in the headset */
+        .headset-preview {
+            position: absolute;
+            z-index: 10;
+            transition: opacity 0.3s;
+        }
+
+        /* Glitch Effect for Title */
+        .glitch-text {
+            position: relative;
+            animation: glitch 3s infinite linear alternate-reverse; 
+        }
+        .glitch-text:before,
+        .glitch-text:after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            color: white;
+        }
+        .glitch-text:before {
+            left: 2px;
+            text-shadow: -1px 0 #ff00c1;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 2s infinite linear alternate-reverse;
+        }
+        .glitch-text:after {
+            left: -2px;
+            text-shadow: -1px 0 #00ffff;
+            clip: rect(85px, 450px, 100px, 0);
+            animation: glitch-anim 3s infinite linear alternate-reverse;
+        }
+      `}</style>
+    </>
   );
 }
