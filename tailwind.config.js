@@ -12,12 +12,10 @@ export default {
             boxShadow: '0 0 35px #00ffff, inset 0 0 35px #00ffff' 
           },
         },
-        // NEW: Keyframe for content fading in when the headset is 'worn'
         'fade-in-content': { 
           '0%': { opacity: '0', transform: 'translateY(20px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
-        // Keyframe for glitch animation (used by pseudo-elements)
         'glitch-anim': {
             '0%': { clip: 'rect(28px, 9999px, 34px, 0)', transform: 'skew(0.5deg)' },
             '10%': { clip: 'rect(78px, 9999px, 86px, 0)', transform: 'skew(0.2deg)' },
@@ -30,12 +28,31 @@ export default {
             '80%': { clip: 'rect(66px, 9999px, 79px, 0)', transform: 'skew(-0.2deg)' },
             '90%': { clip: 'rect(40px, 9999px, 55px, 0)', transform: 'skew(0.3deg)' },
             '100%': { clip: 'rect(15px, 9999px, 27px, 0)', transform: 'skew(-0.4deg)' }
-        }
+        },
+        // NEW: Warp Zoom Out Animation
+        'warp-zoom-out': {
+          '0%': {
+            transform: 'scale(1) perspective(0px)',
+            opacity: '1',
+            filter: 'blur(0px) hue-rotate(0deg)',
+          },
+          '50%': {
+            transform: 'scale(2) perspective(1000px) rotateX(10deg) rotateY(10deg)',
+            opacity: '0.8',
+            filter: 'blur(5px) hue-rotate(90deg)',
+          },
+          '100%': {
+            transform: 'scale(5) perspective(2000px) rotateX(20deg) rotateY(20deg)',
+            opacity: '0',
+            filter: 'blur(10px) hue-rotate(180deg)',
+          },
+        },
       },
       animation: {
         'pulse-ring': 'pulse-ring 1s infinite alternate',
         'fade-in-content': 'fade-in-content 0.8s ease-out forwards',
-        'glitch': 'glitch-anim 3s infinite linear alternate-reverse' 
+        'glitch': 'glitch-anim 3s infinite linear alternate-reverse',
+        'warp-zoom-out': 'warp-zoom-out 1s ease-in forwards', // 1 second duration
       },
       boxShadow: {
         'cyan-glow': '0 0 10px #00ffff',
@@ -56,3 +73,4 @@ export default {
     }
   ],
 };
+```http://googleusercontent.com/image_generation_content/2
