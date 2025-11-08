@@ -4,6 +4,7 @@ export default {
   theme: {
     extend: {
       keyframes: {
+        // Keeps the old pulse-ring keyframe
         'pulse-ring': {
           '0%': { 
             boxShadow: '0 0 20px #00ffff, inset 0 0 20px #00ffff' 
@@ -12,29 +13,12 @@ export default {
             boxShadow: '0 0 35px #00ffff, inset 0 0 35px #00ffff' 
           },
         },
-        // Animation for the image to zoom toward the viewer and fade out
-        'headset-intro-zoom': {
-          '0%': {
-            transform: 'scale(1)',
-            opacity: '1',
-            filter: 'blur(0px)'
-          },
-          '70%': { // Zoom in significantly before fading out
-            transform: 'scale(2.5)',
-            opacity: '1',
-            filter: 'blur(2px)'
-          },
-          '100%': { // Fade out as it's 'worn'
-            transform: 'scale(3)',
-            opacity: '0',
-            filter: 'blur(5px)'
-          },
-        },
-        'fade-in-content': { // Keyframe for content fading in when the headset is 'worn'
+        // Keyframe for content fading in when the headset is 'worn'
+        'fade-in-content': { 
           '0%': { opacity: '0', transform: 'translateY(20px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
-        // Keyframe for glitch animation
+        // Keyframe for glitch animation (used by pseudo-elements)
         'glitch-anim': {
             '0%': { clip: 'rect(28px, 9999px, 34px, 0)', transform: 'skew(0.5deg)' },
             '10%': { clip: 'rect(78px, 9999px, 86px, 0)', transform: 'skew(0.2deg)' },
@@ -51,9 +35,8 @@ export default {
       },
       animation: {
         'pulse-ring': 'pulse-ring 1s infinite alternate',
-        'headset-intro-zoom': 'headset-intro-zoom 2s ease-in-out forwards',
         'fade-in-content': 'fade-in-content 0.8s ease-out forwards',
-        'glitch': 'glitch-anim 3s infinite linear alternate-reverse'
+        'glitch': 'glitch-anim 3s infinite linear alternate-reverse' // Applied to the main title text
       },
       boxShadow: {
         'cyan-glow': '0 0 10px #00ffff',
