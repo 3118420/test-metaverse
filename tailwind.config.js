@@ -13,33 +13,47 @@ export default {
           },
         },
         // Animation for the image to zoom toward the viewer and fade out
-        'headset-intro-zoom': { 
-          '0%': { 
-            transform: 'scale(1)', 
+        'headset-intro-zoom': {
+          '0%': {
+            transform: 'scale(1)',
             opacity: '1',
             filter: 'blur(0px)'
           },
-          '70%': {
+          '70%': { // Zoom in significantly before fading out
             transform: 'scale(2.5)',
             opacity: '1',
             filter: 'blur(2px)'
           },
-          '100%': { 
+          '100%': { // Fade out as it's 'worn'
             transform: 'scale(3)',
             opacity: '0',
             filter: 'blur(5px)'
           },
         },
-        // Keyframe for content fading in when the headset is 'worn'
-        'fade-in-content': { 
+        'fade-in-content': { // Keyframe for content fading in when the headset is 'worn'
           '0%': { opacity: '0', transform: 'translateY(20px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        // Keyframe for glitch animation
+        'glitch-anim': {
+            '0%': { clip: 'rect(28px, 9999px, 34px, 0)', transform: 'skew(0.5deg)' },
+            '10%': { clip: 'rect(78px, 9999px, 86px, 0)', transform: 'skew(0.2deg)' },
+            '20%': { clip: 'rect(61px, 9999px, 73px, 0)', transform: 'skew(-0.5deg)' },
+            '30%': { clip: 'rect(10px, 9999px, 20px, 0)', transform: 'skew(0.7deg)' },
+            '40%': { clip: 'rect(54px, 9999px, 66px, 0)', transform: 'skew(-0.3deg)' },
+            '50%': { clip: 'rect(12px, 9999px, 25px, 0)', transform: 'skew(0.1deg)' },
+            '60%': { clip: 'rect(80px, 9999px, 95px, 0)', transform: 'skew(-0.6deg)' },
+            '70%': { clip: 'rect(33px, 9999px, 49px, 0)', transform: 'skew(0.4deg)' },
+            '80%': { clip: 'rect(66px, 9999px, 79px, 0)', transform: 'skew(-0.2deg)' },
+            '90%': { clip: 'rect(40px, 9999px, 55px, 0)', transform: 'skew(0.3deg)' },
+            '100%': { clip: 'rect(15px, 9999px, 27px, 0)', transform: 'skew(-0.4deg)' }
         }
       },
       animation: {
         'pulse-ring': 'pulse-ring 1s infinite alternate',
         'headset-intro-zoom': 'headset-intro-zoom 2s ease-in-out forwards',
         'fade-in-content': 'fade-in-content 0.8s ease-out forwards',
+        'glitch': 'glitch-anim 3s infinite linear alternate-reverse'
       },
       boxShadow: {
         'cyan-glow': '0 0 10px #00ffff',
