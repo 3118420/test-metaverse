@@ -4,109 +4,118 @@ interface LoadingScreenProps {
   onComplete: () => void;
 }
 
+// 🕶️ VR Headset Immersion Loading Screen Component
 export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
   const [progress, setProgress] = useState(0);
-  const [phase, setPhase] = useState<'intro' | 'initializing' | 'detection' | 'worn'>('intro');
+  // Phases: 'intro-unworn' -> 'intro-wearing' -> 'worn-view'
+  const [phase, setPhase] = useState<'intro-unworn' | 'intro-wearing' | 'worn-view'>('intro-unworn');
+
+  // The external URL for the Meta Quest headset image
+  const VR_HEADSET_IMAGE_URL = 'https://ik.imagekit.io/s2s89dfe5/GammaScientific-114495-Virtual-Reality-Headsets-Blogbanner1.jpg?updatedAt=1762595397133';
 
   const handleComplete = useCallback(() => {
-    // Transition to the final 'worn' phase
-    setPhase('worn');
-    // After the headset lenses fully cover the screen, trigger onComplete
-    setTimeout(onComplete, 1000); // Allow 1s for the lenses to black out the screen
+    // A small delay after progress hits 100% before transitioning to the main app
+    setTimeout(onComplete, 500);
   }, [onComplete]);
 
   useEffect(() => {
     let progressInterval: NodeJS.Timeout | null = null;
-    let introTimeout: NodeJS.Timeout | null = null;
-    let detectionTimeout: NodeJS.Timeout | null = null;
+    let introTransitionTimeout: NodeJS.Timeout | null = null;
+    let phaseChangeTimeout: NodeJS.Timeout | null = null;
 
-    // Phase 0: Intro Animation for Headset
-    if (phase === 'intro') {
-      introTimeout = setTimeout(() => {
-        setPhase('initializing');
-      }, 2000); // 2 seconds for the headset intro animation to play
+    // Phase 0: Initial state - short delay to show the "unworn" state
+    if (phase === 'intro-unworn') {
+      introTransitionTimeout = setTimeout(() => {
+        setPhase('intro-wearing');
+      }, 500); // Wait 0.5 seconds before starting the animation
     }
 
-    // Phase 1: Initializing (progress bar)
-    if (phase === 'initializing') {
-      progressInterval = setInterval(() => {
-        setProgress(prev => {
-          if (prev >= 100) {
-            clearInterval(progressInterval!); // Use ! for non-null assertion
-            setTimeout(() => setPhase('detection'), 50); // Move to detection after progress
-            return 100;
-          }
-          return prev + 0.8;
-        });
-      }, 25);
-    }
+    // Phase 1: Headset is animating to be "worn"
+    if (phase === 'intro-wearing') {
+      phaseChangeTimeout = setTimeout(() => {
+        setPhase('worn-view');
 
-    // Phase 2: Detection
-    if (phase === 'detection') {
-      detectionTimeout = setTimeout(handleComplete, 1500); // Simulate 1.5s detection
+        // Phase 2: Once 'worn-view', start progress
+        progressInterval = setInterval(() => {
+          setProgress(prev => {
+            if (prev >= 100) {
+              clearInterval(progressInterval!);
+              handleComplete(); // Call handleComplete when progress is done
+              return 100;
+            }
+            // Use Math.min to prevent exceeding 100 on the last step
+            return Math.min(100, prev + 0.8);
+          });
+        }, 25);
+      }, 2000); // Duration of the headset zoom animation (from tailwind config)
     }
 
     return () => {
       if (progressInterval) clearInterval(progressInterval);
-      if (introTimeout) clearTimeout(introTimeout);
-      if (detectionTimeout) clearTimeout(detectionTimeout);
+      if (introTransitionTimeout) clearTimeout(introTransitionTimeout);
+      if (phaseChangeTimeout) clearTimeout(phaseChangeTimeout);
     };
   }, [phase, handleComplete]);
 
-  const progressText =
-    phase === 'initializing'
-      ? `INITIALIZING SYSTEMS... ${Math.min(99, progress.toFixed(0))}%`
-      : phase === 'detection'
-        ? 'VR HEADSET DETECTED. READY TO ENGAGE...'
-        : 'NEO-REALITY AWAITS...'; // Text for intro and final worn state
+  const progressText = `INITIALIZING SYSTEMS... ${Math.min(100, progress.toFixed(0))}%`;
+  const mainLoadingText = contentVisible 
+    ? (progress < 100 ? progressText : 'LOADING COMPLETE. ENTERING VR...')
+    : 'PREPARING IMMERSION...';
+  
+  const contentVisible = phase === 'worn-view';
 
   return (
     <>
       <div className={`fixed inset-0 z-50 bg-black overflow-hidden flex items-center justify-center`}>
 
-        {/* Background Scanlines/Noise - Always present */}
-        <div className="absolute inset-0 scanlines-bg opacity-70">
+        {/* 1. Background Scanlines/Noise - Always present in the final view */}
+        <div className={`absolute inset-0 scanlines-bg 
+                         transition-opacity duration-700 
+                         ${contentVisible ? 'opacity-70' : 'opacity-0'}`}>
           <div className="noise-pattern" />
         </div>
 
-        {/* The VR Headset Container - Positioned to animate */}
-        <div className={`absolute vr-headset-container 
-                        ${phase === 'intro' ? 'animate-headset-intro' : ''} 
-                        ${phase === 'initializing' || phase === 'detection' ? 'headset-content-visible' : ''} 
-                        ${phase === 'worn' ? 'headset-full-screen' : ''} 
-                        flex items-center justify-center`}>
+        {/* 2. The Headset Image Container (Visible only during intro phases) */}
+        <div 
+          className={`absolute inset-0 vr-intro-image-container 
+                      ${phase === 'intro-wearing' ? 'animate-headset-intro-zoom' : ''} 
+                      ${contentVisible ? 'opacity-0' : 'opacity-100'}
+                      transition-opacity duration-500 ease-in-out`}
+          style={{ backgroundImage: `${vrHeadsetImage}`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+        />
 
-          {/* This is the visual representation of the headset/viewfinder */}
-          <div className="vr-viewfinder relative flex items-center justify-center">
-            {/* Loading Content - Only visible when headset is 'on' */}
-            <div className={`absolute inset-0 flex flex-col items-center justify-center p-4
-                            transition-opacity duration-500 delay-500
-                            ${(phase === 'initializing' || phase === 'detection') ? 'opacity-100' : 'opacity-0'}`}>
-                <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-widest text-shadow-cyberpunk mb-6">
-                  NEO-REALITY
-                </h1>
+        {/* 3. The Full-Screen Loading Content (Only visible in 'worn-view' phase) */}
+        <div className={`absolute inset-0 flex flex-col items-center justify-center z-20 
+                        transition-opacity duration-700 delay-500
+                        ${contentVisible ? 'opacity-100' : 'opacity-0'}`}>
+          
+          <div className={`text-center space-y-4 max-w-lg w-full p-4 
+                          ${contentVisible ? 'animate-fade-in-content' : 'opacity-0'}`}>
+              
+              {/* Main Title */}
+              <h1 className="text-5xl md:text-7xl font-extrabold text-white tracking-widest text-shadow-cyberpunk mb-6 glitch-text" data-text="VR DIMENSION">
+                VR DIMENSION
+              </h1>
 
-                <div className="relative w-72 h-3 bg-gray-900 rounded-full overflow-hidden mx-auto border border-cyan-500">
-                  <div
-                    className="absolute inset-y-0 left-0 bg-cyan-500 rounded-full transition-all duration-300 shadow-cyan-glow"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
+              {/* Progress Bar */}
+              <div className="relative w-full h-3 bg-gray-900 rounded-full overflow-hidden mx-auto border border-cyan-500">
+                <div
+                  className="absolute inset-y-0 left-0 bg-cyan-500 rounded-full transition-all duration-300 shadow-cyan-glow"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
 
-                <p className="text-lg text-green-400 font-mono animate-pulse mt-4">
-                  {progressText}
-                </p>
-            </div>
-            
-            {/* Visual effects inside the viewfinder (glitch/focus ring) */}
-            <div className={`vr-glitch-overlay transition-opacity duration-300 ${phase === 'worn' ? 'opacity-0' : 'opacity-100'}`} />
-            <div className={`vr-focus-ring transition-opacity duration-300 ${phase === 'worn' ? 'opacity-0' : 'opacity-100'}`} />
+              {/* Loading Text */}
+              <p className="text-xl text-green-400 font-mono animate-pulse pt-2">
+                {mainLoadingText}
+              </p>
           </div>
         </div>
       </div>
 
       {/* --- Embedded Custom CSS for non-Tailwindable styles --- */}
       <style jsx global>{`
+        /* 1. Background Scanlines/Noise */
         .scanlines-bg {
             background-image: repeating-linear-gradient(
                 transparent, 
@@ -117,85 +126,51 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
             background-size: 100% 4px;
         }
 
-        .vr-headset-container {
-            width: 250px;
-            height: 125px;
-            /* Start centered for the intro, then transform */
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%); 
-            transition: all 1s ease-in-out; /* Smooth transition for scale/position after intro */
+        /* 2. Intro Image Container */
+        .vr-intro-image-container {
+            /* Ensures the image fills the screen but maintains aspect ratio */
+            background-repeat: no-repeat;
+            /* Using a combination of scale and opacity to simulate the wearing effect */
+            transform-origin: center;
         }
 
-        .vr-viewfinder {
-            width: 100%;
-            height: 100%;
-            background-color: #0d1a26;
-            border: 5px solid #00ffff; 
-            box-shadow: 0 0 20px #00ffff, inset 0 0 20px #00ffff;
-            border-radius: 10px;
-            overflow: hidden;
+        /* 3. Glitch Effect for Title (optional flair) */
+        .glitch-text {
             position: relative;
-            transform-style: preserve-3d;
-            perspective: 1000px;
-            transition: all 1s ease-in-out;
         }
-
-        /* State when headset is "on" and content should be visible */
-        .vr-headset-container.headset-content-visible .vr-viewfinder {
-            animation: pulse-ring 1s infinite alternate;
-        }
-
-        /* Final state: headset view becomes full screen */
-        .vr-headset-container.headset-full-screen {
-            width: 100vw;
-            height: 100vh;
-            border-radius: 0;
+        .glitch-text:before,
+        .glitch-text:after {
+            content: attr(data-text);
+            position: absolute;
             top: 0;
             left: 0;
-            transform: translate(0, 0);
-            z-index: 60; /* Higher z-index to cover everything */
-        }
-
-        .vr-headset-container.headset-full-screen .vr-viewfinder {
             width: 100%;
             height: 100%;
-            border-radius: 0;
-            border: none; /* Remove border when full screen */
-            background-color: #000; /* Fully black out */
-            box-shadow: none;
-            opacity: 1; /* Ensure full opacity */
         }
-
-        /* Glitch and Focus Ring effects (optional, for detail) */
-        .vr-glitch-overlay {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(rgba(0,0,0,0.1), rgba(0,255,255,0.05), rgba(0,0,0,0.1));
-            mix-blend-mode: overlay;
-            animation: slight-glitch 0.5s infinite alternate;
-            opacity: 0.5;
-            pointer-events: none;
+        .glitch-text:before {
+            left: 2px;
+            text-shadow: -1px 0 #ff00c1;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 2s infinite linear alternate-reverse;
         }
-        @keyframes slight-glitch {
-            0% { transform: translate(1px, 1px) scale(1.01); }
-            50% { transform: translate(-1px, -1px) scale(0.99); }
-            100% { transform: translate(1px, 1px) scale(1.01); }
+        .glitch-text:after {
+            left: -2px;
+            text-shadow: -1px 0 #00ffff;
+            clip: rect(85px, 450px, 100px, 0);
+            animation: glitch-anim 3s infinite linear alternate-reverse;
         }
-
-        .vr-focus-ring {
-            position: absolute;
-            width: 80%;
-            height: 80%;
-            border: 2px dashed rgba(0, 255, 255, 0.5);
-            border-radius: 50%;
-            animation: rotate-focus 10s linear infinite;
-            pointer-events: none;
-        }
-        @keyframes rotate-focus {
-            0% { transform: rotate(0deg) scale(1); }
-            50% { transform: rotate(180deg) scale(0.98); }
-            100% { transform: rotate(360deg) scale(1); }
+        @keyframes glitch-anim {
+            0% { clip: rect(28px, 9999px, 34px, 0); transform: skew(0.5deg); }
+            10% { clip: rect(78px, 9999px, 86px, 0); transform: skew(0.2deg); }
+            20% { clip: rect(61px, 9999px, 73px, 0); transform: skew(-0.5deg); }
+            30% { clip: rect(10px, 9999px, 20px, 0); transform: skew(0.7deg); }
+            40% { clip: rect(54px, 9999px, 66px, 0); transform: skew(-0.3deg); }
+            50% { clip: rect(12px, 9999px, 25px, 0); transform: skew(0.1deg); }
+            60% { clip: rect(80px, 9999px, 95px, 0); transform: skew(-0.6deg); }
+            70% { clip: rect(33px, 9999px, 49px, 0); transform: skew(0.4deg); }
+            80% { clip: rect(66px, 9999px, 79px, 0); transform: skew(-0.2deg); }
+            90% { clip: rect(40px, 9999px, 55px, 0); transform: skew(0.3deg); }
+            100% { clip: rect(15px, 9999px, 27px, 0); transform: skew(-0.4deg); }
         }
       `}</style>
     </>
