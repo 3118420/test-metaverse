@@ -36,9 +36,141 @@ html {
   scroll-behavior: smooth;
 }
 
-/* NOTE: The custom CSS for the headset visual, glitch-text, and scanlines 
-  is now in the <style jsx global> block of the React component 
-  to ensure correct phase-dependent styling (like the 3D transforms).
-  However, the base definitions for scanlines and glitch can be placed here 
-  if preferred (see the React component for the final styles).
-*/
+/* -------------------------------------------------------------------------- */
+/* --- CUSTOM ANIMATIONS & EFFECTS (Moved from React Component) --- */
+/* -------------------------------------------------------------------------- */
+
+/* 1. Warp Zoom Out Animation (Used for the transition effect) */
+@keyframes warp-zoom-out {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px) brightness(1);
+  }
+  100% {
+    opacity: 0;
+    /* Zoom out significantly, creating the warp/tunnel effect */
+    transform: scale(5); 
+    filter: blur(10px) brightness(3);
+  }
+}
+
+.animate-warp-zoom-out {
+  animation: warp-zoom-out 1s cubic-bezier(0.2, 0, 0.8, 1) forwards;
+}
+
+/* 2. Fade In Content Animation (Used for the loading progress screen) */
+@keyframes fade-in-content {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-content {
+  animation: fade-in-content 0.7s ease-out forwards;
+}
+
+/* 3. Cyan Glow for Progress Bar */
+.shadow-cyan-glow {
+    box-shadow: 0 0 10px rgba(0, 255, 255, 0.7), 0 0 20px rgba(0, 255, 255, 0.4);
+}
+
+
+/* 4. Background Scanlines/Noise Pattern */
+.scanlines-bg {
+    background-image: repeating-linear-gradient(
+        transparent, 
+        transparent 1px, 
+        rgba(0, 255, 255, 0.05) 1px, 
+        rgba(0, 255, 255, 0.05) 2px
+    );
+    background-size: 100% 4px;
+}
+
+/* 5. Glitch Keyframes */
+@keyframes glitch-anim {
+    0% {
+        clip: rect(32px, 9999px, 55px, 0);
+        transform: skew(0.5deg);
+    }
+    10% {
+        clip: rect(15px, 9999px, 31px, 0);
+        transform: skew(0.1deg);
+    }
+    20% {
+        clip: rect(80px, 9999px, 98px, 0);
+        transform: skew(-0.5deg);
+    }
+    30% {
+        clip: rect(50px, 9999px, 70px, 0);
+        transform: skew(0.3deg);
+    }
+    40% {
+        clip: rect(20px, 9999px, 40px, 0);
+        transform: skew(-0.2deg);
+    }
+    50% {
+        clip: rect(65px, 9999px, 85px, 0);
+        transform: skew(0.6deg);
+    }
+    60% {
+        clip: rect(10px, 9999px, 25px, 0);
+        transform: skew(-0.4deg);
+    }
+    70% {
+        clip: rect(40px, 9999px, 60px, 0);
+        transform: skew(0.2deg);
+    }
+    80% {
+        clip: rect(75px, 9999px, 90px, 0);
+        transform: skew(-0.1deg);
+    }
+    90% {
+        clip: rect(5px, 9999px, 20px, 0);
+        transform: skew(0.4deg);
+    }
+    100% {
+        clip: rect(80px, 9999px, 95px, 0);
+        transform: skew(0deg);
+    }
+}
+
+/* 6. Glitch Text Styles (Moved from React component) */
+.glitch-text {
+    position: relative;
+    /* Main glitch animation for a subtle shake */
+    animation: glitch 3s infinite linear alternate-reverse; 
+}
+
+.glitch-text:before,
+.glitch-text:after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    color: white;
+}
+
+/* Red/Magenta offset layer */
+.glitch-text:before {
+    left: 2px;
+    text-shadow: -1px 0 #ff00c1;
+    /* Initial clip path to start the animation */
+    clip: rect(44px, 450px, 56px, 0);
+    animation: glitch-anim 2s infinite linear alternate-reverse;
+}
+/* Cyan/Blue offset layer */
+.glitch-text:after {
+    left: -2px;
+    text-shadow: -1px 0 #00ffff;
+    /* Initial clip path to start the animation */
+    clip: rect(85px, 450px, 100px, 0);
+    animation: glitch-anim 3s infinite linear alternate-reverse;
+}
