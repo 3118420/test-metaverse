@@ -12,8 +12,7 @@ export default {
             boxShadow: '0 0 35px #00ffff, inset 0 0 35px #00ffff' 
           },
         },
-        // NEW: Keyframe for the initial headset appearance and zoom
-        'headset-intro': {
+        'headset-intro': { // This will now animate the Quest image
           '0%': { 
             transform: 'scale(0.5) translateY(-50%)', 
             opacity: '0',
@@ -33,7 +32,6 @@ export default {
       },
       animation: {
         'pulse-ring': 'pulse-ring 1s infinite alternate',
-        // NEW: Animation for the headset intro
         'headset-intro': 'headset-intro 1.5s ease-out forwards',
       },
       boxShadow: {
