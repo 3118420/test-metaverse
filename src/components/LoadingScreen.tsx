@@ -8,25 +8,29 @@ interface LoadingScreenProps {
 export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState<'video-intro' | 'warp-transition' | 'worn-view'>('video-intro');
-  const videoRef = useRef<HTMLVideoElement>(null); // Ref for the video element
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const VR_INTRO_VIDEO_URL = 'https://ik.imagekit.io/s2s89dfe5/Apple%20Vision%20Pro%20Reveal%20(4K)%20-%20Apple%20Spectrum%20(1080p,%20h264).mp4?updatedAt=1762596519170';
-  const TRANSITION_TIME_SECONDS = 38; // The point at which the video naturally transitions
+  const TRANSITION_TIME_SECONDS = 38; 
 
   const handleComplete = useCallback(() => {
     setTimeout(onComplete, 500); 
   }, [onComplete]);
 
-  // Function to transition to the loading screen
+  // Function to transition to the warp and then to the loading screen
   const switchToLoadingScreen = useCallback(() => {
-    if (videoRef.current) {
-      videoRef.current.pause(); // Pause video if playing
+    const videoElement = videoRef.current;
+    if (videoElement) {
+      videoElement.pause(); 
     }
-    setPhase('warp-transition'); // Trigger the warp transition
-    // Allow warp animation to play before showing worn view
+    
+    // 1. Start the warp transition
+    setPhase('warp-transition'); 
+    
+    // 2. Wait for the 1s warp animation to finish, then show the loading content
     setTimeout(() => {
       setPhase('worn-view');
-    }, 1000); // Duration of 'warp-transition' animation
+    }, 1000); 
   }, []);
 
   useEffect(() => {
@@ -34,9 +38,8 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
     let videoAutoTransitionTimeout: NodeJS.Timeout | null = null;
 
     if (phase === 'video-intro') {
-        // Set a timeout to automatically transition after 38 seconds if not skipped
+        // Set a timeout for the automatic transition at 38s
         videoAutoTransitionTimeout = setTimeout(() => {
-            // Only trigger if phase hasn't already changed (e.g., by skipping)
             if (phase === 'video-intro') {
               switchToLoadingScreen();
             }
@@ -62,7 +65,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
     };
   }, [phase, handleComplete, switchToLoadingScreen]);
 
-  // Handler for video's time update (used as a fallback/redundancy)
+  // Handler for video's time update (Triggers the switch at 38 seconds)
   const handleVideoTimeUpdate = (e: React.SyntheticEvent<HTMLVideoElement, Event>) => {
     const videoElement = e.currentTarget;
     if (videoElement.currentTime >= TRANSITION_TIME_SECONDS && phase === 'video-intro') {
@@ -77,6 +80,36 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
   const progressText = `INITIALIZING SYSTEMS... ${Math.min(100, progress.toFixed(0))}%`;
   const mainLoadingText = progress < 100 ? progressText : 'LOADING COMPLETE. ENTERING VR...';
 
+  // State to hold a screenshot/data URL of the video's last frame
+  const [lastFrameData, setLastFrameData] = useState<string | null>(null);
+
+  // Function to capture the current frame of the video
+  const captureFrame = useCallback(() => {
+    const video = videoRef.current;
+    if (video) {
+        // Create a canvas element
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        
+        if (ctx) {
+            // Draw the current video frame onto the canvas
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            // Convert the canvas image to a data URL
+            setLastFrameData(canvas.toDataURL('image/jpeg'));
+        }
+    }
+  }, []);
+
+  useEffect(() => {
+      // Capture the frame just before the transition starts
+      if (phase === 'intro-wearing') { // Using 'intro-wearing' logic as the trigger point
+          captureFrame();
+      }
+  }, [phase, captureFrame]);
+
+
   return (
     <>
       <div className={`fixed inset-0 z-50 bg-black overflow-hidden flex items-center justify-center`}>
@@ -86,7 +119,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
           className={`absolute inset-0 bg-black 
                       transition-opacity duration-500 ease-in 
                       ${showVideo ? 'opacity-100 z-30' : 'opacity-0 z-0'}`}
-          style={{ display: showVideo ? 'block' : 'none' }} // Ensure video element is removed/hidden when not active
+          style={{ display: showVideo ? 'block' : 'none' }}
         >
           <video 
             ref={videoRef}
@@ -96,11 +129,15 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
             playsInline 
             className="w-full h-full object-cover"
             onTimeUpdate={handleVideoTimeUpdate}
+            onPlaying={captureFrame} // Capture a frame when playing starts/resumes
           />
           
           {/* Skip Button */}
           <button 
-            onClick={switchToLoadingScreen}
+            onClick={() => {
+              captureFrame(); // Capture frame on skip too
+              switchToLoadingScreen();
+            }}
             className="absolute bottom-6 right-6 px-6 py-3 bg-white bg-opacity-20 text-white 
                        rounded-full backdrop-blur-sm hover:bg-opacity-30 transition-all 
                        text-lg font-semibold z-40 border border-white border-opacity-30 shadow-lg"
@@ -110,16 +147,13 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
         </div>
 
         {/* --- WARP TRANSITION EFFECT (Phase: 'warp-transition') --- */}
-        {/* NOTE: You need to extract a frame from the video or use a dummy image for this background for the best effect. 
-            Using the video src in style isn't fully reliable. */}
         <div 
-          className={`absolute inset-0 z-40 
+          className={`absolute inset-0 z-40 bg-cover bg-center 
                       ${showWarpEffect ? 'opacity-100 animate-warp-zoom-out' : 'opacity-0'}`}
-          // We must simplify this style property since it was causing issues.
           style={{ 
-            // Simplified style to avoid template literal issues in style prop
-            background: 'black', 
-            display: showWarpEffect ? 'block' : 'none' 
+            backgroundImage: lastFrameData ? `url(${lastFrameData})` : undefined, // Use captured frame
+            display: showWarpEffect ? 'block' : 'none',
+            backgroundColor: 'black', // Fallback
           }}
         />
 
@@ -154,7 +188,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
         </div>
       </div>
 
-      {/* --- Custom CSS (Ensure these styles are also in your global index.css file) --- */}
+      {/* --- Custom CSS (Must be in your global stylesheet) --- */}
       <style jsx global>{`
         /* 1. Background Scanlines/Noise Pattern */
         .scanlines-bg {
