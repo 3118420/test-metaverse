@@ -6,6 +6,9 @@ const PACMAN_SIZE = 26;
 const GHOST_SIZE = 26;
 const GHOST_SPEED = 2.5; // Faster ghost speed to hunt the cursor
 const PELLET_SIZE = 6;
+// 🚀 NEW CONSTANT: Offset to keep pellets out of the navbar/scoreboard area (matching desktop top: 100px)
+const NAVBAR_OFFSET_PX = 100; 
+const NAVBAR_OFFSET_GRID = Math.ceil(NAVBAR_OFFSET_PX / GRID_CELL_SIZE); // 100px / 30px ≈ 4 rows
 
 // Define the core maze pattern (smallest repeating unit of movement logic)
 // 1 = Wall, 2 = Pellet/Path
@@ -39,7 +42,13 @@ const generateFullMaze = () => {
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      fullMaze[r][c] = coreMazePattern[r % PATTERN_ROWS][c % PATTERN_COLS];
+      // 🚀 Pellet generation constraint: Only generate pattern starting from row NAVBAR_OFFSET_GRID
+      if (r >= NAVBAR_OFFSET_GRID) {
+        fullMaze[r][c] = coreMazePattern[r % PATTERN_ROWS][c % PATTERN_COLS];
+      } else {
+         // Force wall or empty space in the top area where the navbar is
+         fullMaze[r][c] = 1; 
+      }
     }
   }
   return fullMaze;
@@ -104,6 +113,7 @@ export default function HeroSection() {
         for (let c = 0; c < cols; c++) {
           const cell = newMaze[r][c];
           if (cell === 2) {
+            // Pellets are only pushed if the cell allows it (which is constrained in generateFullMaze now)
             initialPellets.push({ id: `${r}-${c}`, gridX: c, gridY: r, isPower: false });
           }
         }
@@ -111,9 +121,10 @@ export default function HeroSection() {
 
       // Spawn 4 ghosts in different corners
       const ghostColors = ['#FF0000', '#FFB8FF', '#00FFFF', '#FFB852'];
+      // Adjust spawn points to be below the offset area
       const spawnPoints = [
-        { x: cols * 0.2, y: rows * 0.2 },
-        { x: cols * 0.8, y: rows * 0.2 },
+        { x: cols * 0.2, y: Math.max(rows * 0.2, NAVBAR_OFFSET_GRID + 2) },
+        { x: cols * 0.8, y: Math.max(rows * 0.2, NAVBAR_OFFSET_GRID + 2) },
         { x: cols * 0.2, y: rows * 0.8 },
         { x: cols * 0.8, y: rows * 0.8 },
       ];
@@ -201,10 +212,10 @@ export default function HeroSection() {
     const sectionHeight = rect.height;
 
     const interval = setInterval(() => {
-      // Generate random target INSIDE the section
+      // Generate random target INSIDE the section, respecting the top offset
       pacmanRandomTargetRef.current = {
         x: Math.random() * sectionWidth,
-        y: Math.random() * sectionHeight
+        y: Math.random() * (sectionHeight - NAVBAR_OFFSET_PX) + NAVBAR_OFFSET_PX
       };
     }, 2000);
 
@@ -221,9 +232,9 @@ export default function HeroSection() {
         let newX = current.x + (dx / dist) * moveSpeed;
         let newY = current.y + (dy / dist) * moveSpeed;
         
-        // Clamp Pac-Man to the section boundaries (0 to sectionWidth/Height)
+        // Clamp Pac-Man to the section boundaries (respecting the top offset)
         newX = Math.max(0, Math.min(newX, sectionWidth));
-        newY = Math.max(0, Math.min(newY, sectionHeight));
+        newY = Math.max(NAVBAR_OFFSET_PX, Math.min(newY, sectionHeight)); // 🚀 Clamp bottom y to NAVBAR_OFFSET_PX
 
         mousePosition.current = { x: newX, y: newY };
 
@@ -280,14 +291,14 @@ export default function HeroSection() {
           let targetX, targetY;
 
           if (isMobile) {
-            // Mobile: Ghost uses random targets within the section
+            // Mobile: Ghost uses random targets within the section (respecting offset)
             if (!ghostRandomTargetsRef.current[ghost.id] || 
                 ghostRandomTargetsRef.current[ghost.id].x < 0 || ghostRandomTargetsRef.current[ghost.id].x > sectionWidth ||
-                ghostRandomTargetsRef.current[ghost.id].y < 0 || ghostRandomTargetsRef.current[ghost.id].y > sectionHeight) {
+                ghostRandomTargetsRef.current[ghost.id].y < NAVBAR_OFFSET_PX || ghostRandomTargetsRef.current[ghost.id].y > sectionHeight) { // 🚀 Check offset
                 
               ghostRandomTargetsRef.current[ghost.id] = {
                 x: Math.random() * sectionWidth,
-                y: Math.random() * sectionHeight
+                y: Math.random() * (sectionHeight - NAVBAR_OFFSET_PX) + NAVBAR_OFFSET_PX // 🚀 Generate target below offset
               };
             }
 
@@ -300,7 +311,7 @@ export default function HeroSection() {
             if (dist < 50) {
               ghostRandomTargetsRef.current[ghost.id] = {
                 x: Math.random() * sectionWidth,
-                y: Math.random() * sectionHeight
+                y: Math.random() * (sectionHeight - NAVBAR_OFFSET_PX) + NAVBAR_OFFSET_PX // 🚀 Generate target below offset
               };
             }
 
@@ -333,9 +344,9 @@ export default function HeroSection() {
             newY = targetY;
           }
           
-          // Clamp ghost position to the section boundaries
+          // Clamp ghost position to the section boundaries (respecting the top offset)
           newX = Math.max(GHOST_SIZE / 2, Math.min(newX, sectionWidth - GHOST_SIZE / 2));
-          newY = Math.max(GHOST_SIZE / 2, Math.min(newY, sectionHeight - GHOST_SIZE / 2));
+          newY = Math.max(NAVBAR_OFFSET_PX, Math.min(newY, sectionHeight - GHOST_SIZE / 2)); // 🚀 Clamp top y to NAVBAR_OFFSET_PX
 
           return {
             ...ghost,
@@ -510,10 +521,10 @@ export default function HeroSection() {
           text-shadow: 0 0 10px rgba(252, 227, 3, 0.8);
         }
 
-        /* 🚀 FIX: Mobile Specific Scoreboard Adjustments (Below Hamburger Menu) */
+        /* FIX: Mobile Specific Scoreboard Adjustments (Below Hamburger Menu) */
         @media (max-width: 768px) {
           .score-display {
-            /* Adjust top to clear a typical hamburger menu (e.g., 50px tall) */
+            /* Adjusted top to clear a typical hamburger menu (e.g., 50px tall) */
             top: 60px; 
             /* Keep it slightly away from the left edge */
             left: 10px;
