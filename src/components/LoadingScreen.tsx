@@ -10,8 +10,8 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
   const [phase, setPhase] = useState<'video-intro' | 'white-flash' | 'worn-view'>('video-intro');
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // NOTE: This URL must be web-accessible (e.g., included in the public directory).
-  const VR_INTRO_VIDEO_URL = 'public/Untitled video - Made with Clipchamp.mp4';
+  // 🚀 UPDATED VIDEO URL
+  const VR_INTRO_VIDEO_URL = 'https://ik.imagekit.io/s2s89dfe5/Untitled%20video%20-%20Made%20with%20Clipchamp.mp4';
   
   // Set the transition time to exactly 40 seconds as requested.
   const TRANSITION_TIME_SECONDS = 40;
@@ -127,8 +127,8 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
 
         {/* --- WORN VIEW CONTENT (Phase: 'worn-view') --- */}
         <div className={`absolute inset-0 flex flex-col items-center justify-center z-20
-                         transition-opacity duration-700 delay-300
-                         ${contentVisible ? 'opacity-100' : 'opacity-0'}`}>
+                          transition-opacity duration-700 delay-300
+                          ${contentVisible ? 'opacity-100' : 'opacity-0'}`}>
 
           {/* Background effects - Now uses the Tron Grid CSS */}
           <div className={`absolute inset-0 tron-grid-bg`}/>
