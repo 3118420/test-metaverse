@@ -70,7 +70,7 @@ html {
 }
 
 /* The trail effect is applied via animation keyframes that apply massive INSET box-shadows.
-   The color and head light are handled by the box-shadow property in the trail-shadow keyframes. */
+    The color and head light are handled by the box-shadow property in the trail-shadow keyframes. */
 
 
 /* Light Bike 1: Cyan/Teal loop (LONGER TRAIL) */
@@ -255,18 +255,26 @@ html {
     box-shadow: 0 0 20px rgba(0, 255, 255, 0.7), inset 0 0 20px rgba(0, 255, 255, 0.4);
 }
 
+/* 🔄 UPDATED NEON BUTTON STYLES (Replaced previous definition) */
 .neon-button {
-    background: #1e1e3f;
-    border: 2px solid #00ffff;
-    border-radius: 9999px;
-    box-shadow: 0 0 10px #00ffff, 0 0 20px rgba(0, 255, 255, 0.5);
-    transition: all 0.3s;
+    background: rgba(255, 0, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 2px solid #ff00ff;
+    color: #ff00ff;
+    transition: all 0.3s ease;
+    border-radius: 9999px; /* Added border-radius back for button shape */
+    text-shadow: 0 0 10px rgba(255, 0, 255, 0.8);
+    box-shadow: 0 0 10px #ff00ff, 0 0 20px rgba(255, 0, 255, 0.5); /* Added box-shadow for resting glow */
     overflow: hidden;
 }
 
 .neon-button:hover {
-    box-shadow: 0 0 15px #00ffff, 0 0 30px #a855f7;
+    /* Removed the previous background style and used the new hover style */
+    background: rgba(255, 0, 255, 0); 
+    box-shadow: 0 0 15px #ff00ff, 0 0 30px #a855f7; /* Retained enhanced hover glow */
 }
+/* END UPDATED NEON BUTTON STYLES */
+
 
 /* 4. Glitch Text Styles (Keyframes in tailwind.config.js) */
 .glitch {
@@ -298,14 +306,3 @@ html {
     clip: rect(85px, 450px, 100px, 0);
     animation: glitch-anim 3s infinite linear alternate-reverse;
 }
-.neon-button {
-          background: rgba(255, 0, 255, 0.1);
-          backdrop-filter: blur(10px);
-          border: 2px solid #ff00ff;
-          color: #ff00ff;
-          transition: all 0.3s ease;
-          text-shadow: 0 0 10px rgba(255, 0, 255, 0.8);
-        }
-        
-        .neon-button:hover {
-          background: rgba(255, 0, 255, 0) }
