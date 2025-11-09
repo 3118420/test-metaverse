@@ -56,7 +56,10 @@ export default function HeroSection() {
   const [score, setScore] = useState(0); // Track pellets collected
   const [isMobile, setIsMobile] = useState(false);
 
-  // Mouse position is now the Pac-Man cursor
+  // Reference to the main section element to get its position
+  const sectionRef = useRef(null);
+
+  // Mouse position is now the Pac-Man cursor, relative to the section
   const mousePosition = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
   const mouseMoveDirection = useRef(0);
   const lastMousePosition = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
@@ -73,13 +76,18 @@ export default function HeroSection() {
   // --- Mobile Detection ---
   useEffect(() => {
     const checkMobile = () => {
-      setIsMobile(window.matchMedia('(hover: none)').matches);
+      // Check for touch capability or narrow screen
+      setIsMobile(window.matchMedia('(hover: none)').matches || window.innerWidth < 768);
     };
 
     checkMobile();
+    window.addEventListener('resize', checkMobile); // Use resize to check width
     window.addEventListener('change', checkMobile);
 
-    return () => window.removeEventListener('change', checkMobile);
+    return () => {
+      window.removeEventListener('resize', checkMobile);
+      window.removeEventListener('change', checkMobile);
+    };
   }, []);
 
   // --- Initial Game Setup & Resizing ---
@@ -135,8 +143,22 @@ export default function HeroSection() {
 
   // --- Mouse Tracking Handler (Pac-Man Cursor) ---
   const handleMouseMove = useCallback((e) => {
-    const newX = e.clientX;
-    const newY = e.clientY;
+    // Get the position of the HeroSection relative to the viewport
+    const rect = sectionRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    // Calculate cursor position relative to the HeroSection's top-left corner
+    const sectionRelativeX = e.clientX - rect.left;
+    const sectionRelativeY = e.clientY - rect.top;
+
+    // Check if cursor is outside the HeroSection boundaries (width/height)
+    if (sectionRelativeX < 0 || sectionRelativeX > rect.width ||
+        sectionRelativeY < 0 || sectionRelativeY > rect.height) {
+      return; // Ignore mouse movement outside the section
+    }
+
+    const newX = sectionRelativeX;
+    const newY = sectionRelativeY;
 
     // Calculate direction based on mouse movement
     const dx = newX - lastMousePosition.current.x;
@@ -152,9 +174,12 @@ export default function HeroSection() {
     // Remove pellets when cursor (Pac-Man) hovers over them and increment score
     setPellets(prevPellets => {
       const remainingPellets = prevPellets.filter(pellet => {
+        const pelletPixelX = toPixel(pellet.gridX);
+        const pelletPixelY = toPixel(pellet.gridY);
+        
         const distance = Math.hypot(
-          toPixel(pellet.gridX) - newX,
-          toPixel(pellet.gridY) - newY
+          pelletPixelX - newX, 
+          pelletPixelY - newY 
         );
         if (distance <= PELLET_SIZE * 3) {
           // Pellet eaten, increment score
@@ -170,11 +195,16 @@ export default function HeroSection() {
   // --- Random Pacman Movement on Mobile ---
   useEffect(() => {
     if (!isMobile) return;
+    const rect = sectionRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const sectionWidth = rect.width;
+    const sectionHeight = rect.height;
 
     const interval = setInterval(() => {
+      // Generate random target INSIDE the section
       pacmanRandomTargetRef.current = {
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight
+        x: Math.random() * sectionWidth,
+        y: Math.random() * sectionHeight
       };
     }, 2000);
 
@@ -188,26 +218,35 @@ export default function HeroSection() {
 
       if (dist > 5) {
         const moveSpeed = 3;
-        mousePosition.current = {
-          x: current.x + (dx / dist) * moveSpeed,
-          y: current.y + (dy / dist) * moveSpeed
-        };
+        let newX = current.x + (dx / dist) * moveSpeed;
+        let newY = current.y + (dy / dist) * moveSpeed;
+        
+        // Clamp Pac-Man to the section boundaries (0 to sectionWidth/Height)
+        newX = Math.max(0, Math.min(newX, sectionWidth));
+        newY = Math.max(0, Math.min(newY, sectionHeight));
+
+        mousePosition.current = { x: newX, y: newY };
 
         mouseMoveDirection.current = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
 
-        // Remove pellets
+        // Remove pellets (Collision check remains the same since positions are section-relative)
         setPellets(prevPellets => {
-          return prevPellets.filter(pellet => {
+          let scoreIncrement = 0;
+          const remainingPellets = prevPellets.filter(pellet => {
             const distance = Math.hypot(
               toPixel(pellet.gridX) - mousePosition.current.x,
               toPixel(pellet.gridY) - mousePosition.current.y
             );
             if (distance <= PELLET_SIZE * 3) {
-              setScore(prev => prev + 1);
+              scoreIncrement++;
               return false;
             }
             return true;
           });
+          if (scoreIncrement > 0) {
+              setScore(prev => prev + scoreIncrement);
+          }
+          return remainingPellets;
         });
       }
     }, 30);
@@ -228,16 +267,27 @@ export default function HeroSection() {
   // --- Ghost AI: Chase the Pac-Man Cursor (No Walls) or Random on Mobile ---
   useEffect(() => {
     const animate = () => {
+      const rect = sectionRef.current?.getBoundingClientRect();
+      if (!rect) {
+        animationFrameRef.current = requestAnimationFrame(animate);
+        return;
+      }
+      const sectionWidth = rect.width;
+      const sectionHeight = rect.height;
+
       setGhosts(prevGhosts => {
         return prevGhosts.map(ghost => {
           let targetX, targetY;
 
           if (isMobile) {
-            // Initialize random target for this ghost if it doesn't exist
-            if (!ghostRandomTargetsRef.current[ghost.id]) {
+            // Mobile: Ghost uses random targets within the section
+            if (!ghostRandomTargetsRef.current[ghost.id] || 
+                ghostRandomTargetsRef.current[ghost.id].x < 0 || ghostRandomTargetsRef.current[ghost.id].x > sectionWidth ||
+                ghostRandomTargetsRef.current[ghost.id].y < 0 || ghostRandomTargetsRef.current[ghost.id].y > sectionHeight) {
+                
               ghostRandomTargetsRef.current[ghost.id] = {
-                x: Math.random() * window.innerWidth,
-                y: Math.random() * window.innerHeight
+                x: Math.random() * sectionWidth,
+                y: Math.random() * sectionHeight
               };
             }
 
@@ -249,15 +299,15 @@ export default function HeroSection() {
             // Generate new random target when close enough
             if (dist < 50) {
               ghostRandomTargetsRef.current[ghost.id] = {
-                x: Math.random() * window.innerWidth,
-                y: Math.random() * window.innerHeight
+                x: Math.random() * sectionWidth,
+                y: Math.random() * sectionHeight
               };
             }
 
             targetX = ghostRandomTargetsRef.current[ghost.id].x;
             targetY = ghostRandomTargetsRef.current[ghost.id].y;
           } else {
-            // Desktop: chase cursor
+            // Desktop: chase cursor (mousePosition.current is already section-relative)
             targetX = mousePosition.current.x;
             targetY = mousePosition.current.y;
           }
@@ -282,6 +332,10 @@ export default function HeroSection() {
             newX = targetX;
             newY = targetY;
           }
+          
+          // Clamp ghost position to the section boundaries
+          newX = Math.max(GHOST_SIZE / 2, Math.min(newX, sectionWidth - GHOST_SIZE / 2));
+          newY = Math.max(GHOST_SIZE / 2, Math.min(newY, sectionHeight - GHOST_SIZE / 2));
 
           return {
             ...ghost,
@@ -304,7 +358,8 @@ export default function HeroSection() {
   }, [isMobile]);
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black pt-20">
+    // Attach the sectionRef to the main section element and use 'relative' for absolute positioning context
+    <section ref={sectionRef} className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black pt-20">
       <style>{`
         /* Hide default cursor */
         body {
@@ -339,7 +394,8 @@ export default function HeroSection() {
         }
         
         .pac-man-cursor {
-          position: fixed;
+          /* FIX: Changed from fixed to absolute to confine it to the HeroSection */
+          position: absolute; 
           width: ${PACMAN_SIZE}px;
           height: ${PACMAN_SIZE}px;
           background-color: #fce303; 
@@ -364,7 +420,8 @@ export default function HeroSection() {
 
         /* Ghost Style */
         .ghost {
-          position: absolute;
+          /* FIX: Changed from fixed to absolute to confine it to the HeroSection */
+          position: absolute; 
           width: ${GHOST_SIZE}px;
           height: ${GHOST_SIZE}px;
           border-top-left-radius: 50%;
@@ -425,20 +482,20 @@ export default function HeroSection() {
 
         /* Score Display */
         .score-display {
-          position: fixed;
+          position: fixed; 
           top: 20px;
           left: 20px;
           z-index: 100;
           background: rgba(0, 0, 0, 0.8);
           border: 2px solid #fce303;
-          padding: 15px 25px;
+          padding: 15px 25px; /* Default (Desktop) */
           border-radius: 10px;
           box-shadow: 0 0 20px rgba(252, 227, 3, 0.5);
         }
         
         .score-label {
           color: #fce303;
-          font-size: 14px;
+          font-size: 14px; /* Default (Desktop) */
           font-weight: bold;
           text-transform: uppercase;
           letter-spacing: 2px;
@@ -447,12 +504,31 @@ export default function HeroSection() {
         
         .score-value {
           color: #fff;
-          font-size: 36px;
+          font-size: 36px; /* Default (Desktop) */
           font-weight: bold;
           text-shadow: 0 0 10px rgba(252, 227, 3, 0.8);
         }
 
-        /* Neon Text Styles */
+        /* FIX: Mobile Specific Scoreboard Adjustments */
+        @media (max-width: 768px) {
+          .score-display {
+            padding: 10px 15px;
+            top: 10px;
+            left: 10px;
+            border-radius: 6px;
+            border-width: 1px;
+          }
+          .score-label {
+            font-size: 10px;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+          }
+          .score-value {
+            font-size: 24px; /* Smaller font size for mobile */
+          }
+        }
+        /* End Mobile Specific Scoreboard Adjustments */
+
         .neon-text-multi { 
           color: #fff; 
           text-shadow: 0 0 7px #fff, 0 0 10px #fff, 0 0 21px #fff, 
@@ -489,13 +565,13 @@ export default function HeroSection() {
         }
       `}</style>
 
-      {/* Score Display - Top Left Corner */}
+      {/* Score Display - Top Left Corner (Kept fixed for visibility) */}
       <div className="score-display">
         <div className="score-label">Score</div>
         <div className="score-value">{score}</div>
       </div>
 
-      {/* Pellets */}
+      {/* Pellets and Ghosts Container (absolute positioning is inherited from the section) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {pellets.map(pellet => (
           <div
@@ -508,7 +584,7 @@ export default function HeroSection() {
           />
         ))}
 
-        {/* Ghosts chasing the cursor - No wall collision */}
+        {/* Ghosts chasing the cursor - Position is now absolute relative to the section */}
         {ghosts.map(ghost => (
           <div
             key={ghost.id}
@@ -528,7 +604,7 @@ export default function HeroSection() {
         ))}
       </div>
 
-      {/* Pac-Man Cursor */}
+      {/* Pac-Man Cursor - Position is now absolute relative to the section */}
       <div
         className="pac-man-cursor"
         style={{
