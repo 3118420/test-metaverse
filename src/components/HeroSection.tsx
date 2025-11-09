@@ -480,22 +480,25 @@ export default function HeroSection() {
           left: 2px;
         }
 
-        /* Score Display */
+        /* Score Display - DESKTOP/LARGE SCREEN STYLES */
         .score-display {
           position: fixed; 
-          top: 20px;
-          left: 20px;
+          /* New Desktop Positioning: Adjusted down (top: 100px) and left (left: 30px) 
+             to appear below a typical fixed navbar and/or hamburger menu */
+          top: 100px;
+          left: 30px;
           z-index: 100;
           background: rgba(0, 0, 0, 0.8);
           border: 2px solid #fce303;
-          padding: 15px 25px; /* Default (Desktop) */
+          padding: 15px 25px; 
           border-radius: 10px;
           box-shadow: 0 0 20px rgba(252, 227, 3, 0.5);
+          transition: all 0.3s ease; /* Smooth transition for responsiveness */
         }
         
         .score-label {
           color: #fce303;
-          font-size: 14px; /* Default (Desktop) */
+          font-size: 14px; 
           font-weight: bold;
           text-transform: uppercase;
           letter-spacing: 2px;
@@ -504,7 +507,7 @@ export default function HeroSection() {
         
         .score-value {
           color: #fff;
-          font-size: 36px; /* Default (Desktop) */
+          font-size: 36px; 
           font-weight: bold;
           text-shadow: 0 0 10px rgba(252, 227, 3, 0.8);
         }
@@ -512,9 +515,11 @@ export default function HeroSection() {
         /* FIX: Mobile Specific Scoreboard Adjustments */
         @media (max-width: 768px) {
           .score-display {
-            padding: 10px 15px;
-            top: 10px;
+            /* Mobile Positioning: Move back to the tight top-left corner 
+               (e.g., below a mobile header/hamburger icon) */
+            top: 10px; 
             left: 10px;
+            padding: 10px 15px;
             border-radius: 6px;
             border-width: 1px;
           }
@@ -532,8 +537,8 @@ export default function HeroSection() {
         .neon-text-multi { 
           color: #fff; 
           text-shadow: 0 0 7px #fff, 0 0 10px #fff, 0 0 21px #fff, 
-                       0 0 42px #0fa, 0 0 82px #0fa, 0 0 92px #0fa, 
-                       0 0 102px #0fa, 0 0 151px #0fa; 
+                        0 0 42px #0fa, 0 0 82px #0fa, 0 0 92px #0fa, 
+                        0 0 102px #0fa, 0 0 151px #0fa; 
         }
         
         .glow-text {
@@ -565,7 +570,7 @@ export default function HeroSection() {
         }
       `}</style>
 
-      {/* Score Display - Top Left Corner (Kept fixed for visibility) */}
+      {/* Score Display - Fixed positioning ensures it stays visible above the game area */}
       <div className="score-display">
         <div className="score-label">Score</div>
         <div className="score-value">{score}</div>
