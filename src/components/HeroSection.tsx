@@ -480,11 +480,9 @@ export default function HeroSection() {
           left: 2px;
         }
 
-        /* Score Display - DESKTOP/LARGE SCREEN STYLES */
+        /* Score Display - DESKTOP/LARGE SCREEN STYLES (Below Navbar/Register Button) */
         .score-display {
           position: fixed; 
-          /* New Desktop Positioning: Adjusted down (top: 100px) and left (left: 30px) 
-             to appear below a typical fixed navbar and/or hamburger menu */
           top: 100px;
           left: 30px;
           z-index: 100;
@@ -493,7 +491,7 @@ export default function HeroSection() {
           padding: 15px 25px; 
           border-radius: 10px;
           box-shadow: 0 0 20px rgba(252, 227, 3, 0.5);
-          transition: all 0.3s ease; /* Smooth transition for responsiveness */
+          transition: all 0.3s ease; 
         }
         
         .score-label {
@@ -512,12 +510,12 @@ export default function HeroSection() {
           text-shadow: 0 0 10px rgba(252, 227, 3, 0.8);
         }
 
-        /* FIX: Mobile Specific Scoreboard Adjustments */
+        /* 🚀 FIX: Mobile Specific Scoreboard Adjustments (Below Hamburger Menu) */
         @media (max-width: 768px) {
           .score-display {
-            /* Mobile Positioning: Move back to the tight top-left corner 
-               (e.g., below a mobile header/hamburger icon) */
-            top: 10px; 
+            /* Adjust top to clear a typical hamburger menu (e.g., 50px tall) */
+            top: 60px; 
+            /* Keep it slightly away from the left edge */
             left: 10px;
             padding: 10px 15px;
             border-radius: 6px;
@@ -529,7 +527,7 @@ export default function HeroSection() {
             margin-bottom: 2px;
           }
           .score-value {
-            font-size: 24px; /* Smaller font size for mobile */
+            font-size: 24px; 
           }
         }
         /* End Mobile Specific Scoreboard Adjustments */
