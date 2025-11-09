@@ -19,9 +19,9 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center glow-icon">
-            <span className="text-white font-bold text-lg">M</span>
+            <span className="text-white font-bold text-lg"></span>
           </div>
-          <span className="text-xl font-bold neon-text hidden md:inline">MetaVerse</span>
+          <span className="text-xl font-bold neon-text hidden md:inline"></span>
         </div>
 
         <div className="hidden md:flex items-center gap-8">
