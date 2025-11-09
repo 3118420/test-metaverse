@@ -18,9 +18,9 @@ export default function Navbar() {
     <nav className="fixed top-0 left-0 right-0 z-40 backdrop-blur-md border-b border-cyan-500/30">
       <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center glow-icon">
             <span className="text-white font-bold text-lg"></span>
-          </div>
+          </div> 
           <span className="text-xl font-bold neon-text hidden md:inline"></span>
         </div>
 
