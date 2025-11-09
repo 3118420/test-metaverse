@@ -80,7 +80,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
   const showVideo = phase === 'video-intro';
   const showFlashEffect = phase === 'white-flash';
 
-  const progressText = `ACCESSING DIGITAL FRONTIER... ${Math.min(100, progress.toFixed(0))}%`;
+  const progressText = `ACCESSING SERVERS... ${Math.min(100, progress.toFixed(0))}%`;
   const mainLoadingText = progress < 100 ? progressText : 'LOADING COMPLETE. ENTERING METAVERSE...';
 
   return (
