@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import LoadingScreen from './components/LoadingScreen';
+import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import AboutSection from './components/AboutSection';
 import TracksSection from './components/TracksSection';
@@ -18,6 +19,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-black text-white">
+      <Navbar />
       <HeroSection />
       <AboutSection />
       <TracksSection />

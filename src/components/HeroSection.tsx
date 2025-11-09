@@ -54,18 +54,33 @@ export default function HeroSection() {
   const [pellets, setPellets] = useState([]);
   const [ghosts, setGhosts] = useState([]);
   const [score, setScore] = useState(0); // Track pellets collected
-  
+  const [isMobile, setIsMobile] = useState(false);
+
   // Mouse position is now the Pac-Man cursor
   const mousePosition = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
   const mouseMoveDirection = useRef(0);
   const lastMousePosition = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-  
+  const pacmanRandomTargetRef = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+  const ghostRandomTargetsRef = useRef<Record<string, { x: number; y: number }>>({});
+
   const animationFrameRef = useRef(null);
   const mazeRef = useRef(fullMaze);
 
   useEffect(() => {
     mazeRef.current = fullMaze;
   }, [fullMaze]);
+
+  // --- Mobile Detection ---
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.matchMedia('(hover: none)').matches);
+    };
+
+    checkMobile();
+    window.addEventListener('change', checkMobile);
+
+    return () => window.removeEventListener('change', checkMobile);
+  }, []);
 
   // --- Initial Game Setup & Resizing ---
   useEffect(() => {
@@ -122,18 +137,18 @@ export default function HeroSection() {
   const handleMouseMove = useCallback((e) => {
     const newX = e.clientX;
     const newY = e.clientY;
-    
+
     // Calculate direction based on mouse movement
     const dx = newX - lastMousePosition.current.x;
     const dy = newY - lastMousePosition.current.y;
-    
+
     if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
       mouseMoveDirection.current = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
     }
-    
+
     mousePosition.current = { x: newX, y: newY };
     lastMousePosition.current = { x: newX, y: newY };
-    
+
     // Remove pellets when cursor (Pac-Man) hovers over them and increment score
     setPellets(prevPellets => {
       const remainingPellets = prevPellets.filter(pellet => {
@@ -152,18 +167,100 @@ export default function HeroSection() {
     });
   }, []);
 
+  // --- Random Pacman Movement on Mobile ---
   useEffect(() => {
+    if (!isMobile) return;
+
+    const interval = setInterval(() => {
+      pacmanRandomTargetRef.current = {
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight
+      };
+    }, 2000);
+
+    const animatePacman = setInterval(() => {
+      const current = mousePosition.current;
+      const target = pacmanRandomTargetRef.current;
+
+      const dx = target.x - current.x;
+      const dy = target.y - current.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 5) {
+        const moveSpeed = 3;
+        mousePosition.current = {
+          x: current.x + (dx / dist) * moveSpeed,
+          y: current.y + (dy / dist) * moveSpeed
+        };
+
+        mouseMoveDirection.current = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+
+        // Remove pellets
+        setPellets(prevPellets => {
+          return prevPellets.filter(pellet => {
+            const distance = Math.hypot(
+              toPixel(pellet.gridX) - mousePosition.current.x,
+              toPixel(pellet.gridY) - mousePosition.current.y
+            );
+            if (distance <= PELLET_SIZE * 3) {
+              setScore(prev => prev + 1);
+              return false;
+            }
+            return true;
+          });
+        });
+      }
+    }, 30);
+
+    return () => {
+      clearInterval(interval);
+      clearInterval(animatePacman);
+    };
+  }, [isMobile]);
+
+  useEffect(() => {
+    if (isMobile) return;
+
     window.addEventListener('mousemove', handleMouseMove);
     return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, [handleMouseMove]);
+  }, [handleMouseMove, isMobile]);
 
-  // --- Ghost AI: Chase the Pac-Man Cursor (No Walls) ---
+  // --- Ghost AI: Chase the Pac-Man Cursor (No Walls) or Random on Mobile ---
   useEffect(() => {
     const animate = () => {
       setGhosts(prevGhosts => {
         return prevGhosts.map(ghost => {
-          const targetX = mousePosition.current.x;
-          const targetY = mousePosition.current.y;
+          let targetX, targetY;
+
+          if (isMobile) {
+            // Initialize random target for this ghost if it doesn't exist
+            if (!ghostRandomTargetsRef.current[ghost.id]) {
+              ghostRandomTargetsRef.current[ghost.id] = {
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight
+              };
+            }
+
+            const dist = Math.hypot(
+              ghostRandomTargetsRef.current[ghost.id].x - ghost.x,
+              ghostRandomTargetsRef.current[ghost.id].y - ghost.y
+            );
+
+            // Generate new random target when close enough
+            if (dist < 50) {
+              ghostRandomTargetsRef.current[ghost.id] = {
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight
+              };
+            }
+
+            targetX = ghostRandomTargetsRef.current[ghost.id].x;
+            targetY = ghostRandomTargetsRef.current[ghost.id].y;
+          } else {
+            // Desktop: chase cursor
+            targetX = mousePosition.current.x;
+            targetY = mousePosition.current.y;
+          }
 
           let dx = targetX - ghost.x;
           let dy = targetY - ghost.y;
@@ -177,7 +274,7 @@ export default function HeroSection() {
             const nx = dx / dist;
             const ny = dy / dist;
 
-            // Move directly toward cursor, ignoring walls
+            // Move directly toward target
             newX = ghost.x + nx * GHOST_SPEED;
             newY = ghost.y + ny * GHOST_SPEED;
           } else {
@@ -204,10 +301,10 @@ export default function HeroSection() {
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, []);
+  }, [isMobile]);
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black">
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black pt-20">
       <style>{`
         /* Hide default cursor */
         body {
